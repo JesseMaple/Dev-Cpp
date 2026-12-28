@@ -65,7 +65,7 @@ type
 implementation
 
 uses
-  MultiLangSupport, DataFrm, devcfg, utils, main, version, ImageTheme, SynEditTypes;
+  MultiLangSupport, DataFrm, devcfg, utils, main, version, ImageTheme, SynEditTypes, ModernUI;
 
 {$R *.dfm}
 
@@ -153,8 +153,8 @@ begin
   synExample.CaretXY := BufferCoord(11, 5);
 
   // Interface themes
-  cmbTheme.ItemIndex := devData.Style;
-  VirtualImageTheme.ImageIndex := devData.Style;
+  cmbTheme.ItemIndex := EffectiveStyleIndex(devData.Style);
+  VirtualImageTheme.ImageIndex := StylePreviewIndex(cmbTheme.ItemIndex);
 
   // Editor colors
   cmbColors.ItemIndex := 1; // Classic Plus
@@ -219,9 +219,11 @@ begin
 end;
 
 procedure TLangForm.FormCreate(Sender: TObject);
+var
+  StyleName: string;
 begin
-  //if devData.Style <> 0 then
-    TStyleManager.TrySetStyle(cDelphiStyle[devData.Style]);
+  StyleName := cDelphiStyle[EffectiveStyleIndex(devData.Style)];
+  TStyleManager.TrySetStyle(StyleName);
 end;
 
 procedure TLangForm.cmbThemeChange(Sender: TObject);
@@ -232,7 +234,7 @@ begin
     tbExample.Images := dmMain.MenuImages_Blue
   else
     tbExample.Images := dmMain.MenuImages_NewLook;}
-  VirtualImageTheme.ImageIndex := cmbTheme.ItemIndex;
+  VirtualImageTheme.ImageIndex := StylePreviewIndex(cmbTheme.ItemIndex);
 end;
 
 procedure TLangForm.cmbFontDrawItem(Control: TWinControl; Index: Integer; Rect: TRect; State: TOwnerDrawState);

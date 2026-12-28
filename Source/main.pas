@@ -39,7 +39,7 @@ uses
   Vcl.Styles.Utils.ComCtrls, //Style SysTreeView32, SysListView32
   Vcl.Styles.Utils.ScreenTips, //Style the tooltips_class32 class
   Vcl.Styles.Utils.SysControls,
-  Vcl.Styles.Utils.SysStyleHook, Vcl.VirtualImage
+  Vcl.Styles.Utils.SysStyleHook, Vcl.VirtualImage, ModernUI
   ;
 
 type
@@ -6934,7 +6934,12 @@ var
   s: String;
   StyleS: String;
 begin
-  StyleS := IntToStr(devData.Style);
+  // The bundled Packman executable only knows styles 0..3. Map newer IDE
+  // styles to Windows10 so opening the package manager stays bounds-safe.
+  if (devData.Style < 0) or (devData.Style > 3) then
+    StyleS := '1'
+  else
+    StyleS := IntToStr(devData.Style);
   s := IncludeTrailingBackslash(devDirs.Exec) + PACKMAN_PROGRAM;
   if FileExists(s) then
     ExecuteFileAsAdmin(s, '/style '+StyleS, IncludeTrailingBackslash(devDirs.Exec), SW_SHOW);
@@ -7289,10 +7294,27 @@ begin
 end;
 
 procedure TMainForm.LoadStyle;
+var
+  StyleName: string;
+  StyleIndex: Integer;
 begin
-  TStyleManager.TrySetStyle(cDelphiStyle[devData.Style]);
-  LabelNumVersion.Font.Color := clRed;
-  case devData.Style of
+  StyleIndex := EffectiveStyleIndex(devData.Style);
+  StyleName := cDelphiStyle[StyleIndex];
+
+  TStyleManager.TrySetStyle(StyleName);
+
+  if IsFluentLightActive then
+  begin
+    LabelNumVersion.Font.Color := FluentAccentColor;
+    LabelDocumentation.Font.Color := FluentAccentColor;
+  end
+  else
+  begin
+    LabelNumVersion.Font.Color := clRed;
+    LabelDocumentation.Font.Color := clRed;
+  end;
+
+  case StyleIndex of
     2, 3, 4, 5, 6: ImageEmbarcadero.ImageIndex := 1;
   else
     ImageEmbarcadero.ImageIndex := 0;
@@ -7300,11 +7322,14 @@ begin
 end;
 
 procedure TMainForm.LoadThemeStyle;
+var
+  StyleIndex: Integer;
 begin
+      StyleIndex := EffectiveStyleIndex(devData.Style);
       dmMain.SVGImageListMenuStyle.DisabledGrayScale := False;
-      dmMain.SVGImageListMenuStyle.FixedColor := StringToColor(cSVGColor[devData.Style]);
-      dmMain.SVGImageListMessageStyle.FixedColor := StringToColor(cSVGColor[devData.Style]);
-      dmMain.SVGIconImageWelcomeScreen.FixedColor := StringToColor(cSVGColor[devData.Style]);
+      dmMain.SVGImageListMenuStyle.FixedColor := StringToColor(cSVGColor[StyleIndex]);
+      dmMain.SVGImageListMessageStyle.FixedColor := StringToColor(cSVGColor[StyleIndex]);
+      dmMain.SVGIconImageWelcomeScreen.FixedColor := StringToColor(cSVGColor[StyleIndex]);
 
       // Misc items images
       ActionList.Images := dmMain.SVGImageListMenuStyle;
@@ -7485,6 +7510,17 @@ var
   //CloseBtnDrawDetails: TThemedElementDetails;
 begin
   PageControl := Control as TPageControl;
+
+  if IsFluentLightActive and (PageControl.Pages[TabIndex] is TCloseTabSheet) then
+  begin
+    TabSheet := PageControl.Pages[TabIndex] as TCloseTabSheet;
+    DrawFluentEditorTab(PageControl, Rect, Active,
+      (FCloseButtonMouseDownTab = TabSheet) and FCloseButtonShowPushed,
+      TabSheet.Caption, CloseBtnRect);
+    TabSheet.FCloseButtonRect := CloseBtnRect;
+    Exit;
+  end;
+
   TabCaption.Y := Rect.Top + 3;
 
   if Active then

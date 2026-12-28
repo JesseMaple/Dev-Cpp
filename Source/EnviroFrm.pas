@@ -126,7 +126,7 @@ implementation
 
 uses
   System.UITypes, ShellAPI, Filectrl, devcfg, MultiLangSupport, version, DataFrm, utils, FileAssocs, ImageTheme, main,
-  StrUtils;
+  StrUtils, ModernUI;
 
 {$R *.dfm}
 
@@ -238,18 +238,29 @@ begin
 end;
 
 procedure TEnviroForm.ListBoxStyleClick(Sender: TObject);
+var
+  StyleIndex: Integer;
 begin
-  if devData.Style = 0 then
+  StyleIndex := ListBoxStyle.ItemIndex;
+  if (StyleIndex < Low(cDelphiStyle)) or (StyleIndex > High(cDelphiStyle)) then
+    Exit;
+
+  if StyleIndex = 0 then
   begin
     Panel1.Visible := false;
     viThemePreview.Visible := true;
-    viThemePreview.ImageIndex := ListBoxStyle.ItemIndex;
+    viThemePreview.ImageIndex := StyleIndex;
   end
   else
   begin
+    if (StyleIndex = FluentLightStyleIndex) and not EnsureFluentLightStyle then
+    begin
+      StyleIndex := FluentLightFallbackStyleIndex;
+      ListBoxStyle.ItemIndex := StyleIndex;
+    end;
     Panel1.Visible := true;
     viThemePreview.Visible := false;
-    Panel1.StyleName := cDelphiStyle[ListBoxStyle.ItemIndex];
+    Panel1.StyleName := cDelphiStyle[StyleIndex];
     Panel1.Repaint;
     for var I := 0 to Panel1.ControlCount-1 do
      Panel1.Controls[i].Repaint;
@@ -346,6 +357,7 @@ var
   I, sel: integer;
 begin
   LoadText;
+  EnsureFluentLightStyle;
 
   with devData do begin
     // General, left column

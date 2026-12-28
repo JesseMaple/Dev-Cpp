@@ -503,15 +503,11 @@ var
   StyleName: string;
   IconColor:string;
 begin
+    Style := StrToIntDef(styleparam, 1);
     if styleparam = '' then
-      Style := 0
-    else
-    begin
-      try
-        Style := StrToInt(styleparam);
-      except
-      end;
-    end;
+      Style := 0;
+    if (Style < Low(cDelphiStyle)) or (Style > High(cDelphiStyle)) then
+      Style := 1;
     case Style of
       0: begin
         StyleName := 'Windows';

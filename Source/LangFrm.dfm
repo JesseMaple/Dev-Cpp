@@ -226,7 +226,8 @@ object LangForm: TLangForm
           'Glossy'
           'Calypso'
           'Flat UI Light'
-          'Material Pattens Blue')
+          'Material Pattens Blue'
+          'Fluent Light')
       end
       object cmbColors: TComboBox
         Left = 56

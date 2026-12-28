@@ -978,7 +978,7 @@ begin
   fdblFiles := FALSE;
   fConsolePause := TRUE;
   fShortenCompPaths := False;
-  fStyle := 0;
+  fStyle := 9; // Fluent Light (see DataFrm.cDelphiStyle and ModernUI.pas)
   fTheme := 'NewLook';
 
   // TODO: retrieve directly from visual editor

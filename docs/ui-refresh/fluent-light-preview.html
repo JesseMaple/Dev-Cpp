@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440, initial-scale=1">
+<title>Dev-C++ Fluent Light - design preview</title>
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-pressed: #1d4ed8;
+    --canvas: #f4f7fb;
+    --surface: #ffffff;
+    --border: #dce4ee;
+    --line: #e8eef6;
+    --text: #1c2a3a;
+    --muted: #5f6f82;
+    --faint: #94a3b8;
+    --soft: #e8f1ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1440px; height: 940px; overflow: hidden; }
+  body {
+    padding: 18px 40px 0;
+    background:
+      radial-gradient(circle at 14% 8%, #f8fbff 0, transparent 34%),
+      radial-gradient(circle at 90% 85%, #d8e5f8 0, transparent 32%),
+      #e5edf7;
+    color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  }
+  .window {
+    width: 1360px;
+    height: 890px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid #b7c7dc;
+    border-radius: 14px;
+    box-shadow: 0 28px 70px rgba(39, 62, 94, .23), 0 3px 9px rgba(39, 62, 94, .12);
+  }
+  svg.icon {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .titlebar {
+    height: 42px;
+    flex: 0 0 42px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px 0 14px;
+    background: #f5f8fc;
+    border-bottom: 1px solid #e7edf5;
+  }
+  .appicon {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: linear-gradient(140deg, #60a5fa, #2563eb 72%);
+    color: white;
+    font: 700 10px/1 "Segoe UI", sans-serif;
+    letter-spacing: -.3px;
+    box-shadow: 0 2px 5px rgba(37, 99, 235, .25);
+  }
+  .title {
+    flex: 1;
+    padding-right: 124px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .05px;
+    color: #35465b;
+  }
+  .win-controls { display: flex; gap: 2px; color: #66788f; }
+  .win-controls span {
+    width: 34px; height: 28px; display: grid; place-items: center;
+    border-radius: 6px;
+  }
+  .win-controls .close:hover { background: #fde8e8; color: #c2413b; }
+  .win-controls i { display: block; width: 10px; height: 1px; background: currentColor; }
+  .win-controls .square { width: 9px; height: 9px; border: 1.3px solid currentColor; }
+  .win-controls .x { position: relative; width: 10px; height: 10px; }
+  .win-controls .x::before, .win-controls .x::after {
+    content: ""; position: absolute; left: 4px; top: 0; width: 1.3px; height: 11px;
+    background: currentColor; transform: rotate(45deg);
+  }
+  .win-controls .x::after { transform: rotate(-45deg); }
+
+  .menubar {
+    height: 30px;
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 10px;
+    background: #fbfcfe;
+    border-bottom: 1px solid #e9eff6;
+    font-size: 12.5px;
+    color: #3c4d63;
+  }
+  .menubar span { padding: 3px 8px; border-radius: 5px; }
+  .menubar span.hot { background: var(--soft); color: var(--accent-pressed); }
+
+  .toolbar {
+    height: 56px;
+    flex: 0 0 56px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    background: var(--canvas);
+    border-bottom: 1px solid var(--border);
+  }
+  .tgroup {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-right: 9px;
+    margin-right: 3px;
+    border-right: 1px solid #d9e3ef;
+  }
+  .tgroup:last-of-type { border-right: 0; }
+  .tbtn {
+    width: 36px; height: 36px; display: grid; place-items: center;
+    border-radius: 8px; color: #52657c;
+  }
+  .tbtn:hover { background: #e9f1fd; color: #324a66; }
+  .tbtn.primary { background: var(--soft); color: var(--accent); }
+  .tbtn.run { background: var(--accent); color: #fff; box-shadow: 0 3px 8px rgba(37, 99, 235, .23); }
+  .tbtn.run svg { width: 19px; height: 19px; stroke-width: 2; }
+  .spacer { flex: 1; }
+  .config {
+    width: 244px; height: 32px; display: flex; align-items: center; gap: 8px;
+    padding: 0 10px; border: 1px solid #cfdae9; border-radius: 8px;
+    background: #fff; color: #30435a; font-size: 11.5px; white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(35, 57, 88, .04);
+  }
+  .config .dot {
+    width: 19px; height: 19px; display: grid; place-items: center; flex: 0 0 19px;
+    border-radius: 5px; background: #e8f1ff; color: var(--accent);
+    font: 700 9px/1 "Segoe UI", sans-serif;
+  }
+  .config .chev { margin-left: auto; color: #7a8da5; font-size: 10px; }
+
+  .shell { flex: 1; min-height: 0; display: flex; }
+  .sidebar {
+    width: 228px; flex: 0 0 228px; min-height: 0;
+    display: flex; flex-direction: column;
+    background: #fff; border-right: 1px solid var(--border);
+  }
+  .side-tabs {
+    height: 39px; flex: 0 0 39px; display: flex; align-items: stretch; gap: 2px;
+    padding: 0 11px; border-bottom: 1px solid var(--border); background: #fff;
+  }
+  .side-tab {
+    display: flex; align-items: center; padding: 1px 9px 0;
+    font-size: 12.5px; font-weight: 500; color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  .side-tab.active { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+  .side-title {
+    display: flex; align-items: center; gap: 6px; padding: 14px 15px 7px;
+    color: #7e90a7; font-size: 10.5px; font-weight: 700; letter-spacing: .8px;
+  }
+  .tree { padding: 0 8px; font-size: 12.5px; color: #42566f; }
+  .row {
+    height: 29px; display: flex; align-items: center; gap: 7px; padding: 0 8px;
+    border-radius: 6px; white-space: nowrap;
+  }
+  .row.active { background: var(--soft); color: var(--text); }
+  .row.indent { padding-left: 30px; }
+  .row .chev { margin-left: auto; font-size: 10px; color: #8da0b7; }
+  .file-ico { color: #52657c; display: grid; place-items: center; }
+  .file-ico svg {
+    width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; }
+  .editor-tabs {
+    height: 44px; flex: 0 0 44px; display: flex; align-items: flex-end; gap: 3px;
+    padding: 0 9px; background: var(--canvas); border-bottom: 1px solid var(--border);
+  }
+  .etab {
+    position: relative; height: 37px; display: flex; align-items: center; gap: 8px;
+    padding: 0 13px 0 14px; border-radius: 10px 10px 0 0;
+    color: var(--muted); font-size: 12.5px;
+  }
+  .etab.active { background: #fff; color: var(--text); font-weight: 500; }
+  .etab.active::after {
+    content: ""; position: absolute; left: 13px; right: 13px; bottom: -1px; height: 3px;
+    background: var(--accent); border-radius: 2px 2px 0 0;
+  }
+  .etab .x { color: #8192a7; font-size: 17px; font-weight: 300; line-height: 1; margin-left: 2px; }
+  .etab .filetype {
+    color: #2563eb; font-weight: 700; font-size: 9px; letter-spacing: -.2px;
+    width: 18px; height: 18px; display: grid; place-items: center;
+    background: #e8f1ff; border-radius: 5px;
+  }
+  .editor { flex: 1; min-height: 0; overflow: hidden; background: #fff; }
+  .code-line {
+    height: 20px; display: flex; align-items: stretch;
+    font: 12.5px/20px "Cascadia Mono", "Consolas", monospace; white-space: pre;
+  }
+  .code-line .ln {
+    width: 55px; flex: 0 0 55px; padding-right: 14px; text-align: right;
+    color: #a0aec0; font-size: 11.5px; user-select: none;
+  }
+  .code-line .src { padding-left: 18px; border-left: 1px solid #f0f4f9; flex: 1; }
+  .code-line.current { background: #f2f7ff; }
+  .code-line.current .ln { color: #6c8fc8; }
+  .kw { color: #2563eb; }
+  .type { color: #7c3aed; }
+  .str { color: #0f766e; }
+  .num { color: #b45309; }
+  .com { color: #8796aa; }
+  .fn { color: #0e7490; }
+  .preproc { color: #7c3aed; }
+
+  .bottom { height: 182px; flex: 0 0 182px; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+  .panel-tabs {
+    height: 36px; flex: 0 0 36px; display: flex; align-items: stretch; gap: 1px;
+    padding: 0 10px; background: var(--canvas); border-bottom: 1px solid #e5ecf5;
+  }
+  .ptab {
+    display: flex; align-items: center; gap: 6px; padding: 0 12px;
+    color: #6b7d94; font-size: 11.5px; font-weight: 500; border-bottom: 2px solid transparent;
+  }
+  .ptab svg { width: 14px; height: 14px; }
+  .ptab.active { color: #1c2a3a; background: #fff; border-bottom-color: var(--accent); }
+  .panel-content { flex: 1; background: #fff; padding: 12px 16px; overflow: hidden; }
+  .buildline { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #207a5b; }
+  .buildline .ok {
+    width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%;
+    background: #e1f5ed; color: #1a8967; font-size: 11px; font-weight: 700;
+  }
+  .log {
+    margin-top: 8px; font: 11.5px/20px "Cascadia Mono", "Consolas", monospace;
+    color: #52657c;
+  }
+  .log .time { color: #9bacbf; padding-right: 12px; }
+  .log .strong { color: #334a63; }
+  .statusbar {
+    height: 25px; flex: 0 0 25px; display: flex; align-items: center; gap: 0;
+    background: #f4f7fb; border-top: 1px solid var(--border);
+    color: #71839a; font-size: 11px;
+  }
+  .statusbar span { padding: 0 11px; border-right: 1px solid #dce5ef; }
+  .statusbar span:first-child { padding-left: 13px; }
+  .statusbar .grow { border-right: 0; margin-left: auto; padding-right: 14px; }
+  .preview-note {
+    height: 26px; display: flex; align-items: center; justify-content: center;
+    gap: 8px; color: #5e7189; font-size: 11.5px; letter-spacing: .1px;
+  }
+  .preview-note b { color: #3e526a; font-weight: 600; }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2.8h7.2L18.5 8v13.2h-12.5z"/><path d="M13 2.8V8h5.5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.8 6.4h6.3l2 2.2h10.1v10.6H2.8z"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l2.5 2.6V21h-15z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10l-2.4 10H3z"/><path d="M3 7V4h7l2 3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4.5 12H14a5 5 0 010 10h-2"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M19.5 12H10a5 5 0 000 10h2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.4"/><path d="M15.2 15.2L21 21"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.8l11.5 7.2L8 19.2z"/></symbol>
+    <symbol id="i-run" viewBox="0 0 24 24"><path d="M7 4.5l10.5 7.5L7 19.5z"/><path d="M18.2 17.2l2.2 2.2m0-2.2l-2.2 2.2"/></symbol>
+    <symbol id="i-rebuild" viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 004.6 10M4.5 15a8 8 0 0014.9-1"/><path d="M19.5 4v5h-5M4.5 20v-5h5"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24"><path d="M8 9.5h8v5.2a4 4 0 01-8 0z"/><path d="M9 9.5a3 3 0 016 0M9.5 4.5L8.3 6.8M14.5 4.5l1.2 2.3M8 11H3.5M8 14H4.2M8 17l-2.6 2M16 11h4.5M16 14h3.8M16 17l2.6 2M12 8.5v9.8"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19 13.7l1.6 1.2-1.8 3.1-1.9-.8a8.2 8.2 0 01-1.9 1.1l-.3 2h-3.6l-.3-2a8.2 8.2 0 01-1.9-1.1l-1.9.8-1.8-3.1L6.8 13a8 8 0 010-2.3L5.2 9.5l1.8-3.1 1.9.8a8.2 8.2 0 011.9-1.1l.3-2h3.6l.3 2a8.2 8.2 0 011.9 1.1l1.9-.8 1.8 3.1-1.6 1.2a8 8 0 010 2.3z"/></symbol>
+    <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 2.7l8 4.7v9.2l-8 4.7-8-4.7V7.4z"/><path d="M9 9.2h4.1a2.8 2.8 0 010 5.6H9zM9 9.2v8.2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19.5 6.8"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-debug" viewBox="0 0 24 24"><path d="M12 5v8M7 8.5a5 5 0 0110 0v7a5 5 0 01-10 0z"/><path d="M7 12H3.5M7 16l-3 2M17 12h3.5M17 16l3 2"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M3 4.5h18v15H3z"/><path d="M6.5 9l3.2 3-3.2 3M12 15h5"/></symbol>
+  </svg>
+
+  <div class="window">
+    <div class="titlebar">
+      <div class="appicon">&lt;/&gt;</div>
+      <div class="title">Project1 - [Project1.dev] - Embarcadero Dev-C++</div>
+      <div class="win-controls"><span><i></i></span><span><i class="square"></i></span><span class="close"><i class="x"></i></span></div>
+    </div>
+    <div class="menubar">
+      <span>File</span><span>Edit</span><span>Search</span><span>View</span><span>Project</span><span>Execute</span><span>Tools</span><span>AStyle</span><span>Window</span><span>Help</span>
+    </div>
+    <div class="toolbar">
+      <div class="tgroup">
+        <div class="tbtn primary"><svg class="icon"><use href="#i-file"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-open"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-save"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-save"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-close"/></svg></div>
+      </div>
+      <div class="tgroup">
+        <div class="tbtn"><svg class="icon"><use href="#i-undo"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-redo"/></svg></div>
+      </div>
+      <div class="tgroup">
+        <div class="tbtn primary"><svg class="icon"><use href="#i-play"/></svg></div>
+        <div class="tbtn run"><svg class="icon"><use href="#i-run"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-rebuild"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-bug"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-stop"/></svg></div>
+      </div>
+      <div class="tgroup">
+        <div class="tbtn"><svg class="icon"><use href="#i-folder"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-gear"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-hex"/></svg></div>
+      </div>
+      <div class="tgroup">
+        <div class="tbtn"><svg class="icon"><use href="#i-search"/></svg></div>
+        <div class="tbtn"><svg class="icon"><use href="#i-file"/></svg></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="config"><span class="dot">G</span><span>TDM-GCC 9.2.0 64-bit Release</span><span class="chev">⌄</span></div>
+    </div>
+
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="side-tabs">
+          <div class="side-tab active">Project</div>
+          <div class="side-tab">Classes</div>
+          <div class="side-tab">Debug</div>
+        </div>
+        <div class="side-title">PROJECT</div>
+        <div class="tree">
+          <div class="row active">
+            <span class="chev">⌄</span><span class="file-ico"><svg><use href="#i-folder"/></svg></span>
+            <span>Project1</span>
+          </div>
+          <div class="row indent"><span class="file-ico"><svg><use href="#i-file"/></svg></span><span>main.cpp</span></div>
+          <div class="row indent"><span class="file-ico"><svg><use href="#i-file"/></svg></span><span>main.h</span></div>
+          <div class="row indent"><span class="file-ico"><svg><use href="#i-file"/></svg></span><span>resource.rc</span></div>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <div class="editor-tabs">
+          <div class="etab active"><span class="filetype">C++</span><span>main.cpp</span><span class="x">×</span></div>
+          <div class="etab"><span class="filetype">H</span><span>main.h</span><span class="x">×</span></div>
+        </div>
+        <div class="editor">
+          <div class="code-line"><span class="ln">1</span><span class="src"><span class="preproc">#include</span> <span class="str">&lt;windows.h&gt;</span></span></div>
+          <div class="code-line"><span class="ln">2</span><span class="src"></span></div>
+          <div class="code-line"><span class="ln">3</span><span class="src"><span class="kw">int</span> WINAPI <span class="fn">WinMain</span>(HINSTANCE hInstance, HINSTANCE, LPSTR, <span class="kw">int</span> nCmdShow) {</span></div>
+          <div class="code-line"><span class="ln">4</span><span class="src">    WNDCLASSEX wc{};</span></div>
+          <div class="code-line"><span class="ln">5</span><span class="src">    wc.cbSize = <span class="kw">sizeof</span>(WNDCLASSEX);</span></div>
+          <div class="code-line"><span class="ln">6</span><span class="src">    wc.lpfnWndProc = <span class="fn">WndProc</span>;</span></div>
+          <div class="code-line"><span class="ln">7</span><span class="src">    wc.hInstance = hInstance;</span></div>
+          <div class="code-line"><span class="ln">8</span><span class="src">    wc.lpszClassName = <span class="str">L"WindowClass"</span>;</span></div>
+          <div class="code-line"><span class="ln">9</span><span class="src"></span></div>
+          <div class="code-line"><span class="ln">10</span><span class="src">    <span class="com">// Register the window class before creating the window.</span></span></div>
+          <div class="code-line"><span class="ln">11</span><span class="src">    <span class="kw">if</span> (!<span class="fn">RegisterClassEx</span>(&amp;wc)) {</span></div>
+          <div class="code-line"><span class="ln">12</span><span class="src">        <span class="fn">MessageBox</span>(<span class="kw">nullptr</span>, <span class="str">L"Window registration failed!"</span>,</span></div>
+          <div class="code-line"><span class="ln">13</span><span class="src">                   <span class="str">L"Error"</span>, MB_ICONERROR | MB_OK);</span></div>
+          <div class="code-line"><span class="ln">14</span><span class="src">        <span class="kw">return</span> <span class="num">0</span>;</span></div>
+          <div class="code-line"><span class="ln">15</span><span class="src">    }</span></div>
+          <div class="code-line"><span class="ln">16</span><span class="src"></span></div>
+          <div class="code-line"><span class="ln">17</span><span class="src">    HWND hwnd = <span class="fn">CreateWindowEx</span>(</span></div>
+          <div class="code-line"><span class="ln">18</span><span class="src">        <span class="num">0</span>, <span class="str">L"WindowClass"</span>, <span class="str">L"Learn to Program Windows"</span>,</span></div>
+          <div class="code-line"><span class="ln">19</span><span class="src">        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, <span class="num">640</span>, <span class="num">480</span>,</span></div>
+          <div class="code-line"><span class="ln">20</span><span class="src">        <span class="kw">nullptr</span>, <span class="kw">nullptr</span>, hInstance, <span class="kw">nullptr</span>);</span></div>
+          <div class="code-line"><span class="ln">21</span><span class="src"></span></div>
+          <div class="code-line"><span class="ln">22</span><span class="src">    <span class="fn">ShowWindow</span>(hwnd, nCmdShow);</span></div>
+          <div class="code-line current"><span class="ln">23</span><span class="src">    <span class="fn">UpdateWindow</span>(hwnd);</span></div>
+          <div class="code-line"><span class="ln">24</span><span class="src">    <span class="kw">return</span> <span class="num">0</span>;</span></div>
+          <div class="code-line"><span class="ln">25</span><span class="src">}</span></div>
+        </div>
+
+        <div class="bottom">
+          <div class="panel-tabs">
+            <div class="ptab active"><svg class="icon"><use href="#i-play"/></svg>Compiler</div>
+            <div class="ptab"><svg class="icon"><use href="#i-report"/></svg>Resources</div>
+            <div class="ptab"><svg class="icon"><use href="#i-file"/></svg>Compile Log</div>
+            <div class="ptab"><svg class="icon"><use href="#i-debug"/></svg>Debug</div>
+            <div class="ptab"><svg class="icon"><use href="#i-search"/></svg>Find Results</div>
+            <div class="ptab"><svg class="icon"><use href="#i-terminal"/></svg>Console</div>
+            <div class="ptab"><svg class="icon"><use href="#i-close"/></svg>Close</div>
+          </div>
+          <div class="panel-content">
+            <div class="buildline"><span class="ok">✓</span><span>Build succeeded — 0 errors, 0 warnings</span></div>
+            <div class="log">
+              <div><span class="time">23:18:04</span><span class="strong">Project1.exe</span> is up to date.</div>
+              <div><span class="time">23:18:04</span>Output: <span class="strong">C:\Projects\Project1\Project1.exe</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="statusbar">
+      <span>Line: 23</span><span>Col: 28</span><span>Sel: 0</span><span>Lines: 67</span><span>Length: 2,408</span>
+      <span>Insert</span><span>Windows (CR LF)</span><span>UTF-8</span>
+      <span class="grow">Parser ready · C++17</span>
+    </div>
+  </div>
+  <div class="preview-note"><b>Design preview</b> · Fluent Light palette and editor-tab treatment · not a runtime screenshot</div>
+</body>
+</html>

@@ -64,7 +64,7 @@ implementation
 
 uses
   MultiLangSupport, utils, DataFrm, FileCtrl, devcfg, version,
-  project, ProjectTypes;
+  project, ProjectTypes, ModernUI;
 
 {$R *.dfm}
 
@@ -74,7 +74,7 @@ begin
   LoadText;
   ReadTemplateDir;
   if devdata.Style > 0 then
-    SVGIconImageList.FixedColor := StringToColor(cSVGColor[devData.Style]);
+    SVGIconImageList.FixedColor := StringToColor(cSVGColor[EffectiveStyleIndex(devData.Style)]);
 end;
 
 procedure TNewProjectForm.FormDestroy(Sender: TObject);

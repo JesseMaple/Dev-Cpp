@@ -90,6 +90,7 @@ uses
   ConsoleAppHostFrm in 'ConsoleAppHostFrm.pas' {ConsoleAppHost},
   Vcl.Themes,
   Vcl.Styles,
+  ModernUI in 'ModernUI.pas',
   AStyleFormatterOptionsFrm in 'AStyleFormatterOptionsFrm.pas' {AStyleFormatterOptionsForm},
   ClangFormatterOptionsFrm in 'ClangFormatterOptionsFrm.pas' {ClangFormatterOptionsForm};
 
